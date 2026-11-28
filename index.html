@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Shege Digital Academy</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--tx:#1b1f2a;--mu:#6b7280;--pr:#3b5bdb;--ok:#2b9348;--bd:#e3e6ee;--sh:0 4px 18px rgba(30,40,90,.08);--gr:linear-gradient(135deg,#3b5bdb,#7048e8);color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#12141b;--card:#1c2030;--tx:#eceef5;--mu:#9aa3b5;--pr:#748ffc;--ok:#51cf66;--bd:#2c3248;--sh:0 4px 18px rgba(0,0,0,.35);color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(1200px 500px at 50% -150px,color-mix(in srgb,var(--pr) 18%,transparent),transparent),var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+header{position:sticky;top:0;z-index:20;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:12px max(16px,calc((100% - 880px)/2));background:color-mix(in srgb,var(--card) 85%,transparent);backdrop-filter:blur(10px);box-shadow:var(--sh)}
+h1{font-size:19px;margin:0;font-weight:800;background:var(--gr);-webkit-background-clip:text;background-clip:text;color:transparent}h2{margin:.2em 0 .6em;font-size:22px}h3{margin:.2em 0}
+main{max-width:880px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:var(--sh)}
+button{background:var(--gr);color:#fff;border:0;border-radius:10px;padding:9px 14px;font:inherit;font-weight:600;cursor:pointer}button:hover{filter:brightness(1.08)}button:disabled{opacity:.5}
+button.g{background:transparent;color:var(--pr);border:1px solid var(--bd)}button.d{background:#e03131}
+input,select,textarea{width:100%;padding:11px 12px;margin:4px 0 10px;border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--tx);font:inherit}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--pr);box-shadow:0 0 0 3px color-mix(in srgb,var(--pr) 25%,transparent)}textarea{min-height:90px}label{font-size:14px;color:var(--mu)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}.tabs button{border-radius:999px}
+.mu{color:var(--mu);font-size:14px}.err{color:#e03131;font-size:14px;min-height:20px}
+.hero{text-align:center;padding:26px 8px 4px}.hero h2{font-size:28px;background:var(--gr);-webkit-background-clip:text;background-clip:text;color:transparent;margin:0 0 6px}.hero p{margin:0 auto;max-width:480px;color:var(--mu)}
+.auth{max-width:420px;margin:20px auto;padding:24px;border-radius:20px}
+.crs{cursor:pointer;border-left:5px solid var(--pr);transition:transform .15s}.crs:hover{transform:translateY(-3px)}
+.bar{height:10px;background:var(--bd);border-radius:6px;overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;background:linear-gradient(90deg,#2b9348,#51cf66);transition:width .4s}
+.step{display:flex;justify-content:space-between;gap:8px;padding:12px;border:1px solid var(--bd);border-radius:12px;margin-bottom:8px;background:var(--card);box-shadow:var(--sh);cursor:pointer}
+.step.lock{opacity:.55;cursor:not-allowed}.step.done{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 9%,var(--card))}
+.content{white-space:pre-wrap;padding:16px;background:var(--bg);border-left:4px solid var(--pr);border-radius:10px;margin:8px 0;line-height:1.7}
+.live{background:var(--gr);color:#fff;border:0}.live a{display:inline-block;background:#fff;color:#3b3bd8;padding:9px 14px;border-radius:8px;text-decoration:none;font-weight:700;margin-top:6px}
+iframe{width:100%;height:70vh;min-height:420px;border:0;border-radius:14px;background:#000}
+.tbl{overflow-x:auto}table{width:100%;border-collapse:collapse}td,th{padding:9px;border-bottom:1px solid var(--bd);text-align:left;white-space:nowrap}th{color:var(--mu);font-size:13px;text-transform:uppercase}
+.ind{border-left:3px solid var(--bd);padding-left:10px;margin:8px 0 8px 6px}
+</style></head><body>
+<header><h1>🎓 Shege Digital Academy</h1><div class="row" id="top"></div></header><main id="app"></main>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function api(p,m="GET",b){const r=await fetch("/api/"+p,{method:m,headers:{"Content-Type":"application/json"},body:b?JSON.stringify(b):undefined}),j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"Error");return j}
+let me=null,cfg=null,students=[],tab="learn",mode="login",err="",course=null,step=null,zl=0,ad=0,joined=false,msg="";
+const uid=()=>"i"+Math.random().toString(36).slice(2,8);
+async function load(){try{me=await api("me");if(me.role==="admin"){cfg=await api("admin/config");students=await api("admin/students");tab="students"}else{cfg=await api("courses");tab="learn"}}catch(e){me=null}draw()}
+function liveUrl(){const r=(cfg.live||"").trim();if(!r)return"";const u=/^https:\/\//.test(r)?r:"https://meet.jit.si/"+encodeURIComponent(r);return u+(u.includes("#")?"":"#userInfo.displayName="+encodeURIComponent(JSON.stringify(me.name)))}
+function draw(){
+  $("#top").innerHTML=me?`<span class="mu">${esc(me.name)}</span>${me.role==="student"?'<button class="g" data-a="zi">A+</button><button class="g" data-a="zo">A−</button>':""}<button class="g" data-a="out">Log out</button>`:"";
+  $("#app").style.fontSize=(16+zl*2)+"px";
+  $("#app").innerHTML=!me?auth():me.role==="admin"?admin():student();
+}
+function auth(){const r=mode==="reg";return`<div class="hero"><h2>Learn step by step, anywhere</h2><p>Join live classes, unlock each level as you finish it, and track your progress.</p></div>
+<div class="card auth"><h2>${r?"Create student account":"Log in"}</h2>${r?'<label>Full name *</label><input id="fn" autocomplete="name">':""}
+<label>${r?"Phone number *":"Phone number (admin: username)"}</label><input id="ph" autocomplete="username"><label>Password *</label><input id="pw" type="password" autocomplete="current-password">
+<div class="err">${esc(err)}</div><div class="row"><button data-a="${r?"reg":"login"}">${r?"Register":"Log in"}</button><button class="g" data-a="mode">${r?"I have an account":"New student? Register"}</button></div></div>`}
+const pct=(c,n)=>c.steps.length?Math.round(100*(n||0)/c.steps.length):0;
+function student(){
+  const tabs=`<div class="tabs"><button class="${tab==="learn"?"":"g"}" data-a="tab" data-i="learn">📚 My courses</button><button class="${tab==="live"?"":"g"}" data-a="tab" data-i="live">🎥 Live class</button></div>`;
+  if(tab==="live"){const u=liveUrl();return tabs+`<div class="card live"><h3>🎥 Live class</h3><div>${u?"Join the video call with your teacher. Allow camera and microphone when asked.":"Your teacher has not set a class room yet."}</div>${u&&!joined?'<button data-a="join" style="margin-top:8px;background:#fff;color:#3b3bd8">Join class now</button>':""}${u?`<div style="margin-top:8px"><a href="${esc(u)}" target="_blank" rel="noopener">Open in a new tab</a></div>`:""}</div>${u&&joined?`<iframe src="${esc(u)}" allow="camera; microphone; fullscreen; display-capture; autoplay"></iframe>`:""}`}
+  const d=cfg.depts.find(x=>x.id===me.dept),done=me.done||{};
+  let h=tabs+`<div class="card"><label>Your department</label><select data-a="dept"><option value="">— choose department —</option>${cfg.depts.map(x=>`<option value="${esc(x.id)}"${x.id===me.dept?" selected":""}>${esc(x.name)}</option>`).join("")}</select></div>`;
+  if(!d)return h+'<p class="mu">Choose your department to see your courses.</p>';
+  const c=d.courses.find(x=>x.id===course);
+  if(!c)return h+`<h2>${esc(d.name)} — Courses</h2>`+d.courses.map(c=>`<div class="card crs" data-a="course" data-i="${esc(c.id)}"><h3>${esc(c.title)}</h3><div class="mu">${done[c.id]||0} / ${c.steps.length} steps finished</div><div class="bar"><i style="width:${pct(c,done[c.id])}%"></i></div></div>`).join("");
+  const n=done[c.id]||0;h+=`<button class="g" data-a="back">← All courses</button><h2>${esc(c.title)}</h2>`;
+  c.steps.forEach((s,i)=>{const lock=i>n,fin=i<n;h+=`<div class="step${lock?" lock":""}${fin?" done":""}" data-a="step" data-i="${i}"><b>${lock?"🔒":fin?"✅":"▶️"} Step ${i+1}: ${esc(s.t)}</b><span class="mu">${lock?"Locked":fin?"Finished":"Open"}</span></div>`;
+    if(step===i&&!lock)h+=`<div class="content">${esc(s.c)}</div>`+(i===n?'<button data-a="finish">Mark as finished ✓</button>':'<div class="mu">You finished this step.</div>')});
+  if(c.steps.length&&n>=c.steps.length)h+='<div class="card" style="margin-top:12px">🎉 You finished this course!</div>';return h}
+function admin(){
+  let h=`<div class="tabs">${[["students","Students ("+students.length+")"],["content","Courses & content"]].map(t=>`<button class="${tab===t[0]?"":"g"}" data-a="tab" data-i="${t[0]}">${t[1]}</button>`).join("")}</div>`;
+  if(tab==="students")return h+`<div class="card tbl"><table><tr><th>Name</th><th>Phone</th><th>Department</th><th>Steps done</th><th></th></tr>${students.length?students.map(s=>{const dn=(cfg.depts.find(x=>x.id===s.dept)||{}).name||"—",d=JSON.parse(s.done||"{}"),t=Object.values(d).reduce((a,b)=>a+b,0);return`<tr><td>${esc(s.name)}</td><td>${esc(s.phone)}</td><td>${esc(dn)}</td><td>${t}</td><td><button class="d" data-a="del" data-i="${s.id}">Remove</button></td></tr>`}).join(""):'<tr><td colspan="5" class="mu">No students registered yet.</td></tr>'}</table></div>`;
+  h+=`<div class="card"><label>Live class room: a room name (uses meet.jit.si) or a full https:// meeting link</label><input data-p="live" value="${esc(cfg.live||"")}"></div><div class="row" style="margin-bottom:8px">${cfg.depts.map((d,i)=>`<button class="${i===ad?"":"g"}" data-a="adept" data-i="${i}">${esc(d.name)}</button>`).join("")}<button class="g" data-a="addDept">+ Department</button></div>`;
+  const d=cfg.depts[ad];if(d){h+=`<div class="card"><label>Department name</label><input data-p="depts.${ad}.name" value="${esc(d.name)}"><button class="d" data-a="delDept">Delete department</button></div>`;
+    d.courses.forEach((c,ci)=>{h+=`<div class="card"><label>Course title</label><input data-p="depts.${ad}.courses.${ci}.title" value="${esc(c.title)}">`;
+      c.steps.forEach((s,si)=>{const p=`depts.${ad}.courses.${ci}.steps.${si}`;h+=`<div class="ind"><label>Step ${si+1} title</label><input data-p="${p}.t" value="${esc(s.t)}"><label>Lesson content</label><textarea data-p="${p}.c">${esc(s.c)}</textarea><button class="g" data-a="delStep" data-i="${ci}" data-j="${si}">Delete step</button></div>`});
+      h+=`<div class="row"><button class="g" data-a="addStep" data-i="${ci}">+ Step</button><button class="d" data-a="delCourse" data-i="${ci}">Delete course</button></div></div>`});
+    h+='<button class="g" data-a="addCourse">+ Add course</button> '}
+  return h+`<button data-a="save" style="position:sticky;bottom:10px">💾 Save all changes</button> <span class="mu">${esc(msg)}</span>`}
+document.addEventListener("input",e=>{const p=e.target.dataset.p;if(!p)return;const k=p.split(".");let o=cfg;k.slice(0,-1).forEach(x=>o=o[x]);o[k.at(-1)]=e.target.value});
+document.addEventListener("change",async e=>{if(e.target.dataset.a==="dept"){try{await api("dept","POST",{dept:e.target.value});me.dept=e.target.value;course=null;draw()}catch(x){}}});
+document.addEventListener("click",async e=>{const el=e.target.closest("[data-a]");if(!el||el.tagName==="SELECT")return;const a=el.dataset.a,i=el.dataset.i,j=el.dataset.j;err="";msg="";
+  try{
+    if(a==="mode")mode=mode==="login"?"reg":"login";
+    else if(a==="reg"){await api("register","POST",{name:$("#fn").value,phone:$("#ph").value,password:$("#pw").value});return load()}
+    else if(a==="login"){await api("login","POST",{phone:$("#ph").value,password:$("#pw").value});return load()}
+    else if(a==="out"){await api("logout","POST");me=null;course=step=null;joined=false}
+    else if(a==="zi")zl=Math.min(zl+1,5);else if(a==="zo")zl=Math.max(zl-1,-2);
+    else if(a==="tab"){tab=i;joined=false}else if(a==="join")joined=true;
+    else if(a==="course"){course=i;step=null}else if(a==="back")course=step=null;
+    else if(a==="step"){const c=cfg.depts.find(x=>x.id===me.dept).courses.find(x=>x.id===course);if(+i<=(me.done[c.id]||0))step=step===+i?null:+i}
+    else if(a==="finish"){const r=await api("finish","POST",{course});me.done=r.done;cfg=await api("courses");step=null}
+    else if(a==="del"){if(confirm("Remove this student from the website?")){await api("admin/students/"+i,"DELETE");students=await api("admin/students")}}
+    else if(a==="adept")ad=+i;
+    else if(a==="addDept"){cfg.depts.push({id:uid(),name:"New department",courses:[]});ad=cfg.depts.length-1}
+    else if(a==="delDept"){if(confirm("Delete this department?")){cfg.depts.splice(ad,1);ad=0}}
+    else if(a==="addCourse")cfg.depts[ad].courses.push({id:uid(),title:"New course",steps:[{t:"Step 1",c:""}]});
+    else if(a==="delCourse"){if(confirm("Delete this course?"))cfg.depts[ad].courses.splice(+i,1)}
+    else if(a==="addStep"){const s=cfg.depts[ad].courses[+i].steps;s.push({t:"Step "+(s.length+1),c:""})}
+    else if(a==="delStep")cfg.depts[ad].courses[+i].steps.splice(+j,1);
+    else if(a==="save"){await api("admin/config","PUT",cfg);msg="Saved ✓"}
+  }catch(x){err=x.message;msg=x.message}
+  draw()});
+load();
+</script></body></html>
